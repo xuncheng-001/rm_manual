@@ -189,6 +189,7 @@ void ChassisGimbalShooterManual::shootDataCallback(const rm_msgs::ShootData::Con
 void ChassisGimbalShooterManual::sendCommand(const ros::Time& time)
 {
   ChassisGimbalManual::sendCommand(time);
+  chassis_active_sus_cmd_sender_ -> sendActiveSusCommand(time);
   shooter_cmd_sender_->sendCommand(time);
   if (camera_switch_cmd_sender_)
     camera_switch_cmd_sender_->sendCommand(time);
@@ -250,7 +251,7 @@ void ChassisGimbalShooterManual::remoteControlTurnOn()
   std::string robot_color = robot_id_ >= 100 ? "blue" : "red";
   switch_detection_srv_->setEnemyColor(robot_id_, robot_color);
   if (robot_id_ == rm_msgs::GameRobotStatus::BLUE_HERO || robot_id_ == rm_msgs::GameRobotStatus::RED_HERO)
-    shooter_cmd_sender_->setHeroState(true);
+    shooter_cmd_sender_->setDeployState(true);
 }
 
 void ChassisGimbalShooterManual::robotDie()
@@ -374,6 +375,7 @@ void ChassisGimbalShooterManual::leftSwitchMidOn(ros::Duration duration)
     gimbal_cmd_sender_->setMode(rm_msgs::GimbalCmd::RATE);
   else
     gimbal_cmd_sender_->setMode(rm_msgs::GimbalCmd::TRACK);
+  chassis_active_sus_cmd_sender_ -> setMode(rm_msgs::ChassisActiveSusCmd::SIT);
 }
 
 void ChassisGimbalShooterManual::leftSwitchUpRise()
@@ -381,15 +383,19 @@ void ChassisGimbalShooterManual::leftSwitchUpRise()
   ChassisGimbalManual::leftSwitchUpRise();
   gimbal_cmd_sender_->setMode(rm_msgs::GimbalCmd::TRACK);
   last_shoot_freq_ = shooter_cmd_sender_->getShootFrequency();
+  chassis_active_sus_cmd_sender_ -> setMode(rm_msgs::ChassisActiveSusCmd::STAND);
+
 }
 
 void ChassisGimbalShooterManual::leftSwitchUpFall()
 {
   shooter_cmd_sender_->setShootFrequency(last_shoot_freq_);
+  chassis_active_sus_cmd_sender_ -> setMode(rm_msgs::ChassisActiveSusCmd::SIT);
 }
 
 void ChassisGimbalShooterManual::leftSwitchUpOn(ros::Duration duration)
 {
+  chassis_active_sus_cmd_sender_ -> setMode(rm_msgs::ChassisActiveSusCmd::STAND);
   if (track_data_.id == 0)
     gimbal_cmd_sender_->setMode(rm_msgs::GimbalCmd::RATE);
   else
